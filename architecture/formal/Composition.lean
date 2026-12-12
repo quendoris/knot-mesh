@@ -173,6 +173,7 @@ theorem step_epoch {auth : Approval} {s u : State} {t : Tx}
     (h : Step auth s t u) :
     u.epoch = s.epoch + epochDelta t.action := by
   rw [h.2]
+  rfl
 
 inductive History (auth : Approval) : State → State → Prop where
   | nil (s : State) : History auth s s
