@@ -38,19 +38,19 @@ def retire (s : State) (b : Nat) : State :=
 
 theorem old_identity (s : State) (p i x : Nat) (h : x < s.next) :
     (appendMember s p i).identity x = s.identity x :=
-  if_neg (Nat.ne_of_lt h)
+  ite_eq_right (Nat.ne_of_lt h)
 
 theorem old_lineage (s : State) (p i x : Nat) (h : x < s.next) :
     (appendMember s p i).lineage x = s.lineage x :=
-  if_neg (Nat.ne_of_lt h)
+  ite_eq_right (Nat.ne_of_lt h)
 
 theorem new_identity (s : State) (p i : Nat) :
     (appendMember s p i).identity s.next = i :=
-  if_pos rfl
+  ite_eq_left rfl
 
 theorem new_lineage (s : State) (p i : Nat) :
     (appendMember s p i).lineage s.next = p :: s.lineage p :=
-  if_pos rfl
+  ite_eq_left rfl
 
 theorem new_no_right (s : State) (p i : Nat) (r : Capability) :
     ¬ Effective (appendMember s p i) s.next r :=
@@ -84,16 +84,19 @@ theorem append_wf {s : State} {p a i : Nat}
     | inr eq => exact eq.symm ▸ Nat.lt_succ_self s.next
   · intro x hx y hy
     change x < s.next + 1 at hx
-    by_cases eq : x = s.next
-    · subst x
-      rw [new_lineage] at hy
-      cases hy with
-      | head => exact w.bound p c.sponsor.1
-      | tail _ h => exact Nat.lt_trans (w.older p (w.bound p c.sponsor.1) y h)
-          (w.bound p c.sponsor.1)
-    · have lt : x < s.next := by omega
+    have hp : p < s.next := w.bound p c.sponsor.1
+    cases Nat.lt_add_one_iff_lt_or_eq.mp hx with
+    | inl lt =>
       rw [old_lineage s p i x lt] at hy
       exact w.older x lt y hy
+    | inr eq =>
+      subst x
+      rw [new_lineage] at hy
+      cases hy with
+      | head => exact hp
+      | tail _ h =>
+        have hyp : y < p := w.older p hp y h
+        exact Nat.lt_trans hyp hp
   · intro x y hx hy heq
     cases hx with
     | inl ox =>
