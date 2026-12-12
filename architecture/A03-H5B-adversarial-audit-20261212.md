@@ -54,3 +54,23 @@ Next: a bidirectional executable authorization refinement; generate
 complete dependency footprints for actual operations; explicitly prove
 genesis and constitutional transition contracts. Preserve H2/H4/H5A
 definitions and prior evidence.
+
+## Operator rerun: H5B
+
+Screenshot SHA-256 (computed from uploaded image):
+79b2d71fa442cc6c14a2b92bb4a16fb72252e879cb8d2991ad00b875e9b84e23
+
+22 of 23 H5B theorem queries report empty axiom sets; only
+independent_right_survives reports [propext]. No compilation error
+visible. The finite checker output matches the recorded counts exactly,
+including both negative controls and the positive control. Cumulative
+operator evidence: 215 of 216 theorem queries with empty axiom sets.
+HEAD, Lean version and explicit exit code are not visible in the excerpt.
+
+Repair 5b7d7e3ec3fff9ccceeb104ff73f5c24e65e5e70 replaces dependent
+case elimination on the impossible singleton membership with induction
+on membership in an arbitrary list and a primitive List.rec invariant.
+The theorem statement and all model definitions are unchanged. Four
+dependency probes are added. Source readback verified. Exact origin
+of propext is a hypothesis until the rerun; local Lean unavailable.
+Do not count the last theorem as strictly accepted yet.
