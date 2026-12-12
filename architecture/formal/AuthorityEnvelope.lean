@@ -77,9 +77,16 @@ def Allowed (s : State) : Action → Prop
 
 -- C covers all controlled slots including aliases not yet born.
 -- Excludes fresh grants into C from outside C; does not exclude grants out.
-def Closed (C : Nat → Prop) : Action → Prop
-  | .issue a b _ _ _ => C b → C a
-  | _ => True
+-- Use the primitive recursor explicitly. In particular, do not compile
+-- a catch-all Prop-valued match: the generated matcher may use propext.
+-- Same four constructor reductions, same authorization semantics.
+def Closed (C : Nat → Prop) (op : Action) : Prop :=
+  Action.rec (motive := fun _ => Prop)
+    (fun _ => True)
+    (fun a b _ _ _ => C b → C a)
+    (fun _ _ _ => True)
+    (fun _ => True)
+    op
 
 def execute (s : State) : Action → State
   | .admit a =>
@@ -258,6 +265,15 @@ theorem history_inactive_born {C : Nat → Prop} {s u : State}
         (inactive_born_preserved _ _ a st.1 hb hn) st.2.2.symm)
 
 end KnotMesh.A03H2
+
+-- Definition-level probes: distinguish inherited dependencies from proofs.
+#print axioms KnotMesh.A03H2.Action.rec
+#print axioms KnotMesh.A03H2.Allowed
+#print axioms KnotMesh.A03H2.Closed
+#print axioms KnotMesh.A03H2.execute
+#print axioms KnotMesh.A03H2.Envelope
+#print axioms KnotMesh.A03H2.Step
+#print axioms KnotMesh.A03H2.History
 
 #print axioms KnotMesh.A03H2.fresh_no_held
 #print axioms KnotMesh.A03H2.zero_no_issue
