@@ -85,7 +85,7 @@ def execute (s : State) : Action → State
   | .admit a =>
     { s with born := fun x => s.born x ∨ x = a
              active := fun x => s.active x ∨ x = a }
-  | .issue _ b e dparent d =>
+  | .issue _ b e _ d =>
     { s with held := fun x f k =>
         s.held x f k ∨ (x = b ∧ f = e ∧ k = d) }
   | .withdraw a e d =>
@@ -189,11 +189,12 @@ theorem envelope_back (s : State) (w : WF s) (C : Nat → Prop) (op : Action)
     | inl old => exact ⟨a, k, hc, ha, old, hd⟩
     | inr added =>
       obtain ⟨ae, ee, ke⟩ := added
-      subst a
-      subst e
-      subst k
-      exact ⟨x, p, cl hc, h.1, h.2.2.2.1,
-        Nat.le_trans hd (Nat.le_of_lt h.2.2.2.2)⟩
+      have hy : C y := Eq.ndrec (motive := fun z => C z) hc ae
+      have dq : d ≤ q := Eq.ndrec (motive := fun z => d ≤ z) hd ke
+      have src : s.held x e p :=
+        Eq.ndrec (motive := fun z => s.held x z p) h.2.2.2.1 ee.symm
+      exact ⟨x, p, cl hy, h.1, src,
+        Nat.le_trans dq (Nat.le_of_lt h.2.2.2.2)⟩
   | withdraw x f q =>
     intro he
     obtain ⟨a, k, hc, ha, hh, hd⟩ := he
@@ -205,14 +206,15 @@ theorem envelope_back (s : State) (w : WF s) (C : Nat → Prop) (op : Action)
 
 theorem step_wf {C : Nat → Prop} {s u : State} {op : Action}
     (h : Step C s op u) (w : WF s) : WF u := by
-  rw [h.2.2]
-  exact wf_execute s w op h.1
+  exact Eq.ndrec (motive := fun z => WF z)
+    (wf_execute s w op h.1) h.2.2.symm
 
 theorem step_envelope_back {C : Nat → Prop} {s u : State} {op : Action}
     (h : Step C s op u) (w : WF s) (e : Effect) (d : Nat) :
     Envelope u C e d → Envelope s C e d := by
-  rw [h.2.2]
+  intro he
   exact envelope_back s w C op h.1 h.2.1 e d
+    (Eq.ndrec (motive := fun z => Envelope z C e d) he h.2.2)
 
 inductive History (C : Nat → Prop) : State → State → Prop where
   | nil (s : State) : History C s s
@@ -241,8 +243,8 @@ theorem history_no_new_effect {C : Nat → Prop} {s u : State}
 
 theorem step_born {C : Nat → Prop} {s u : State} {op : Action}
     (h : Step C s op u) (a : Nat) (hb : s.born a) : u.born a := by
-  rw [h.2.2]
-  exact born_preserved s op a hb
+  exact Eq.ndrec (motive := fun z : State => z.born a)
+    (born_preserved s op a hb) h.2.2.symm
 
 theorem history_inactive_born {C : Nat → Prop} {s u : State}
     (h : History C s u) (a : Nat) :
@@ -251,9 +253,9 @@ theorem history_inactive_born {C : Nat → Prop} {s u : State}
   | nil => exact fun _ hn => hn
   | cons st _ ih =>
     intro hb hn
-    apply ih (step_born st a hb)
-    rw [st.2.2]
-    exact inactive_born_preserved _ _ a st.1 hb hn
+    exact ih (step_born st a hb)
+      (Eq.ndrec (motive := fun z : State => ¬ z.active a)
+        (inactive_born_preserved _ _ a st.1 hb hn) st.2.2.symm)
 
 end KnotMesh.A03H2
 
