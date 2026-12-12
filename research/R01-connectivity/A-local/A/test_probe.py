@@ -1,0 +1,41 @@
+import subprocess, sys, unittest, json, time, pathlib, base64
+import probe
+from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PrivateKey
+from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
+
+def invitation(key, nonce):
+    obj = {'v':1,'key':probe.encode(key.public_key().public_bytes(Encoding.Raw,PublicFormat.Raw)), 'nonce':probe.encode(nonce*16),'expires':int(time.time())+300,'candidates':[['127.0.0.1',12345]]}
+    raw=probe.canonical(obj)
+    return obj,raw,probe.PREFIX+probe.encode(raw)
+class Tests(unittest.TestCase):
+    def test_mutual_keys_and_tamper(self):
+        a,b=X25519PrivateKey.generate(),X25519PrivateKey.generate()
+        ao,ar,at=invitation(a,b'a'); bo,br,bt=invitation(b,b'b')
+        self.assertEqual(probe.parse(at,True),(ao,ar))
+        ta,ax,ay=probe.keys(a,ar,bo,br); tb,bx,by=probe.keys(b,br,ao,ar)
+        self.assertEqual((ta,ax,ay),(tb,by,bx)); self.assertNotEqual(ax,ay)
+        p=probe.packet(ta,1,5,ax)
+        self.assertEqual(probe.unpack(p,tb,by),(1,5))
+        self.assertIsNone(probe.unpack(p,tb,bx)); self.assertIsNone(probe.unpack(p[:-1]+bytes([p[-1]^1]),tb,by))
+        changed=dict(bo); changed['candidates']=[['127.0.0.1',12346]]
+        self.assertNotEqual(probe.keys(a,ar,changed,probe.canonical(changed))[0],ta)
+    def test_invalid_invitation(self):
+        a=X25519PrivateKey.generate(); obj,raw,t=invitation(a,b'a')
+        for token in ['x', t+'=', t+'!', t]:
+            with self.assertRaises(ValueError): probe.parse(token,False)
+        with self.assertRaises(ValueError): probe.parse(t,True,now=obj['expires'])
+    def test_two_processes(self):
+        cmd=[sys.executable,'-B',str(pathlib.Path(__file__).with_name('probe.py')),'--loopback','--advertise','127.0.0.1','--seconds','5']
+        ps=[subprocess.Popen(cmd,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True) for _ in range(2)]
+        try:
+            tokens=[p.stdout.readline().strip().split('=',1)[1] for p in ps]
+            for i,p in enumerate(ps): p.stdin.write(tokens[1-i]+'\n'); p.stdin.flush()
+            for p in ps:
+                out,err=p.communicate(timeout=10)
+                self.assertEqual(p.returncode,0,err)
+                result=json.loads(out.splitlines()[-1]); self.assertGreater(result['matched_pongs'],0)
+                print('loopback result:',result)
+        finally:
+            for p in ps:
+                if p.poll() is None: p.kill(); p.wait()
+if __name__=='__main__': unittest.main()

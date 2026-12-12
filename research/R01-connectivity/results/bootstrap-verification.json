@@ -1,0 +1,41 @@
+{
+  "scope": "R01-B.1 local rerun before initial repository commit",
+  "date": "2026-12-11",
+  "environment": {
+    "python": "3.13.5",
+    "cryptography": "46.0.4",
+    "platform": "Linux x86_64"
+  },
+  "unittest": {
+    "passed": 11,
+    "failed": 0,
+    "duration_seconds": 12.089
+  },
+  "strict_loopback": [
+    {
+      "sent": 10,
+      "matched_pongs": 10,
+      "rtt_ms_median": 0.145
+    },
+    {
+      "sent": 10,
+      "matched_pongs": 10,
+      "rtt_ms_median": 0.19
+    }
+  ],
+  "local_stun_fixture": [
+    {
+      "sent": 10,
+      "matched_pongs": 10,
+      "rtt_ms_median": 0.177
+    },
+    {
+      "sent": 10,
+      "matched_pongs": 10,
+      "rtt_ms_median": 0.304
+    }
+  ],
+  "field_wan_verified": false,
+  "historical_archive_manifests_verified": 4,
+  "raw_screenshot_hashes_verified": 3
+}
