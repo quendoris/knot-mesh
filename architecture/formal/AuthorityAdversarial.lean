@@ -171,9 +171,18 @@ theorem independent_right_survives :
     Entitled (KnotMesh.A03G.grants ledger2.body) 0 .invite 11 := by
   refine alternate_survives (KnotMesh.A03G.grants ledger1.body) 1 0 2 [2]
     .invite 11 (KnotMesh.A03E.live_preserved st 3 2 [2] right_live) ?_ rfl rfl rfl
+  -- Avoid dependent case elimination on the impossible index 1 ∈ [2].
+  -- Induct on membership in an arbitrary list instead, with a
+  -- primitive recursive invariant saying every element is 2.
+  have member_eq : ∀ {a : Nat} {xs : List Nat}, a ∈ xs →
+      List.rec (motive := fun _ : List Nat => Prop) True
+        (fun x _ rest => x = 2 ∧ rest) xs → a = 2 := by
+    intro a xs hm
+    induction hm with
+    | head => exact fun hall => hall.1
+    | tail _ _ ih => exact fun hall => ih hall.2
   intro h
-  cases h with
-  | tail _ hn => cases hn
+  exact (by decide : 1 ≠ 2) (member_eq h ⟨rfl, True.intro⟩)
 
 theorem replay_rejected : ¬ KnotMesh.A03G.Valid auth ledger2 issueTx :=
   KnotMesh.A03G.history_replay issue_step (.cons revoke_step (.nil _))
@@ -199,6 +208,12 @@ theorem absent_scope_final :
   KnotMesh.A03H5A.history_no_new_right closed_history initial_wf .invite 12 absent_scope_initial
 
 end KnotMesh.A03H5B
+
+-- Dependency probes for the independent-right witness.
+#print axioms List.Mem.rec
+#print axioms List.rec
+#print axioms KnotMesh.A03D.alternate_survives
+#print axioms KnotMesh.A03E.live_preserved
 
 #print axioms KnotMesh.A03H5B.initial_wf
 #print axioms KnotMesh.A03H5B.root_live
